@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", "schedule:weekly"],
+  "extends": ["config:recommended"],
   "enabledManagers": ["cargo", "github-actions", "pep621"],
   "includePaths": [".github/**", "Cargo.toml", "pyproject.toml"],
   "platformAutomerge": true,
