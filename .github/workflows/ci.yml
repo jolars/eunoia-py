@@ -53,7 +53,12 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python }}
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Select the minimum Rust toolchain
+        shell: bash
+        run: |
+          msrv=$(uv run --no-project python -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["rust-version"])')
+          rustup toolchain install "$msrv" --profile minimal
+          echo "RUSTUP_TOOLCHAIN=$msrv" >> "$GITHUB_ENV"
       - uses: Swatinem/rust-cache@v2
       - run: uv sync --all-extras --all-groups --no-group benchmark
       - run: uv run maturin develop --uv
