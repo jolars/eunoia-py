@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, cast
 
 import matplotlib.pyplot as plt
+from matplotlib.colors import to_rgba
 from matplotlib.font_manager import FontProperties
 from matplotlib.patches import Circle as MplCircle
 from matplotlib.patches import Patch, PathPatch
@@ -28,6 +29,7 @@ from eunoia._render_common import (
     region_rings as _region_rings,
 )
 from eunoia._render_common import requested_glyph_counts as _requested_glyph_counts
+from eunoia._render_common import resolve_glyph_colors as _resolve_glyph_colors
 from eunoia._render_common import resolve_glyph_options as _resolve_glyph_options
 from eunoia._render_common import resolve_label_controls as _resolve_label_controls
 from eunoia._render_common import resolve_member_display as _resolve_member_display
@@ -43,13 +45,13 @@ from eunoia._render_common import (
 from eunoia._render_common import (
     resolve_set_labels as _resolve_set_labels,
 )
-from eunoia._render_common import shift_color as _shift_color
 from eunoia._render_common import split_label_options as _split_label_options
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
 
     from eunoia._models import EulerFit
+    from eunoia._render_common import RGBA
 
 
 def render(
@@ -82,6 +84,7 @@ def render(
 
     # Universe container box (drawn first, behind everything).
     container = fit.container
+    region_backdrops: dict[str, RGBA] = {}
     if container is not None:
         w, h = container.width, container.height
         x0 = container.center.x - w / 2.0
@@ -89,7 +92,9 @@ def render(
         container_kwargs: dict[str, Any] = {"zorder": 0, **opts["complement"]}
         if complement:
             container_kwargs.update(complement)
-        ax.add_patch(MplRectangle((x0, y0), w, h, **container_kwargs))
+        patch = MplRectangle((x0, y0), w, h, **container_kwargs)
+        ax.add_patch(patch)
+        region_backdrops[""] = to_rgba(patch.get_facecolor())
 
     plot_data = fit.plot_data
     region_pieces = cast(
@@ -146,7 +151,9 @@ def render(
             holes: list[list[tuple[float, float]]] = piece["holes"]
             path = _make_compound_path(outer, holes)
             if path is not None:
-                ax.add_patch(PathPatch(path, **fill_kwargs))
+                fill_patch = PathPatch(path, **fill_kwargs)
+                ax.add_patch(fill_patch)
+                region_backdrops[combo] = to_rgba(fill_patch.get_facecolor())
 
     # Set boundaries. Computed set color is the base edge color; a global
     # ``edges`` option (and then a per-call override) layers on top, so an
@@ -278,10 +285,9 @@ def render(
             ax,
             fit,
             _region_rings(region_pieces, include_complement=True),
-            set_colors,
+            region_backdrops,
             glyph_options,
             label_obstacles,
-            opts["complement"],
         )
 
     if packed_result is not None:
@@ -679,10 +685,9 @@ def _draw_glyphs(
     ax: Axes,
     fit: EulerFit[Any],
     rings: dict[str, list[list[tuple[float, float]]]],
-    set_colors: dict[str, Any],
+    region_backdrops: dict[str, RGBA],
     resolved: tuple[dict[str, Any], dict[str, Any]],
     obstacles: list[_Box],
-    complement_style: dict[str, Any],
 ) -> None:
     placement, style = resolved
     counts = _requested_glyph_counts(fit)
@@ -705,20 +710,14 @@ def _draw_glyphs(
             UserWarning,
             stacklevel=3,
         )
-    tint = float(style.pop("tint", 0.60))
-    edge_tint = float(style.pop("edge_tint", -0.40))
+    circle_style: dict[str, Any] = {"zorder": 2.0, **style}
+    circle_style.pop("tint", None)
+    circle_style.pop("edge_tint", None)
     for region, points in placed["positions"].items():
-        base = (
-            complement_style.get("facecolor", "#f0f0f0")
-            if region == ""
-            else _blend_region_color(region, set_colors)
+        facecolor, edgecolor = _resolve_glyph_colors(
+            region, region_backdrops[region], style
         )
-        circle_style: dict[str, Any] = {
-            "facecolor": _shift_color(base, tint),
-            "edgecolor": _shift_color(base, edge_tint),
-            "zorder": 2.0,
-            **style,
-        }
+        circle_style.update(facecolor=facecolor, edgecolor=edgecolor)
         for x, y in points:
             ax.add_patch(MplCircle((x, y), placed["radius"], **circle_style))
 

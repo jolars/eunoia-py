@@ -281,13 +281,19 @@ class EulerFit(Generic[S]):
             (default) disables glyphs. ``True`` uses automatic sizing and
             ``arrangement="coverage"``, a seeded scatter that spreads dots
             across each region. Automatic coverage sizing caps the dot
-            diameter at 5% of the diagram's longest span. A dict accepts
+            diameter at 5% of the diagram's longest span. Set ``radius`` in
+            diagram units to use a fixed size. A dict accepts
             ``arrangement`` (``"coverage"``, ``"uniform"`` for a hexagonal
             lattice, ``"rectangular"`` for aligned rows and columns,
             ``"low_discrepancy"`` for a deterministic scatter, or ``"random"``
             for a seeded scatter), ``radius``, ``gap``,
             ``boundary_gap``, ``seed``, ``precision``, and ``max_attempts``, plus
             circle style overrides.
+            Dots use the region fill tinted 55% toward white by default.
+            Outlines use dark gray or white based on the region's contrast
+            over white. Use ``tint`` to adjust the fill, ``edge_tint`` to tint
+            the outline from the region color, or ``facecolor`` and
+            ``edgecolor`` to set the colors directly.
             Quantities must be finite, nonnegative integers; they are never
             rounded silently.
             ``obstacle_policy="strict"`` requires clearance from label boxes

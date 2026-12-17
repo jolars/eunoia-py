@@ -21,6 +21,8 @@ import warnings
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, cast
 
+from matplotlib.colors import to_rgba
+
 from eunoia._eunoia import (
     _place_glyph_boxes,
     _place_glyphs,
@@ -34,6 +36,7 @@ from eunoia._render_common import (
     blend_region_color,
     region_rings,
     requested_glyph_counts,
+    resolve_glyph_colors,
     resolve_glyph_options,
     resolve_label_controls,
     resolve_member_display,
@@ -41,12 +44,12 @@ from eunoia._render_common import (
     resolve_set_colors,
     resolve_set_edges,
     resolve_set_labels,
-    shift_color,
     split_label_options,
 )
 
 if TYPE_CHECKING:
     from eunoia._models import EulerFit
+    from eunoia._render_common import RGBA
 
 # Matplotlib point sizes map to plotly's pixel font sizes at the conventional
 # 96 dpi so the two backends render text at a similar visual scale. The same
@@ -172,6 +175,7 @@ def render_plotly(
 
     container = fit.container
     container_box: _Bounds | None = None
+    region_backdrops: dict[str, RGBA] = {}
     if container is not None:
         container_box = (
             container.center.x,
@@ -179,10 +183,14 @@ def render_plotly(
             container.width,
             container.height,
         )
-        _add_container(fig, container, opts["complement"], complement)
+        region_backdrops[""] = _add_container(
+            fig, container, opts["complement"], complement
+        )
 
     fill_alpha = opts["fills"].get("alpha", 0.5)
-    _add_fills(fig, region_pieces, set_colors, fill_alpha, fills)
+    region_backdrops.update(
+        _add_fills(fig, region_pieces, set_colors, fill_alpha, fills)
+    )
     _add_outlines(fig, shape_outlines, set_colors, opts["edges"], set_edges)
 
     # Compose per-region label blocks exactly as ``_plot.render`` does: each set
@@ -260,13 +268,12 @@ def render_plotly(
             fig,
             fit,
             region_rings(region_pieces, include_complement=True),
-            set_colors,
+            region_backdrops,
             glyph_options,
             obstacles,
             bounds,
             width,
             diagram_height,
-            opts["complement"],
         )
     if packed_result is not None:
         _draw_packed_members(fig, packed_result)
@@ -294,8 +301,6 @@ def render_plotly(
 
 def _to_rgba_str(color: Any, alpha: float | None = None) -> str:
     """Normalize any matplotlib color to a plotly ``rgba(...)`` string."""
-    from matplotlib.colors import to_rgba
-
     r, g, b, a = to_rgba(color)
     a = a if alpha is None else alpha
     return f"rgba({round(r * 255)},{round(g * 255)},{round(b * 255)},{a})"
@@ -323,24 +328,26 @@ def _add_container(
     container: Any,
     opt_style: dict[str, Any],
     override: dict[str, Any] | None,
-) -> None:
+) -> RGBA:
     style = {**opt_style, **(override or {})}
     w, h = container.width, container.height
     x0 = container.center.x - w / 2.0
     y0 = container.center.y - h / 2.0
+    facecolor = to_rgba(style.get("facecolor", "#f0f0f0"))
     fig.add_shape(
         type="rect",
         x0=x0,
         y0=y0,
         x1=x0 + w,
         y1=y0 + h,
-        fillcolor=_to_rgba_str(style.get("facecolor", "#f0f0f0")),
+        fillcolor=_to_rgba_str(facecolor),
         line={
             "color": _to_rgba_str(style.get("edgecolor", "0.4")),
             "width": style.get("linewidth", 1.0),
         },
         layer="below",
     )
+    return facecolor
 
 
 def _add_fills(
@@ -349,7 +356,8 @@ def _add_fills(
     set_colors: dict[str, Any],
     fill_alpha: float,
     fills: dict[str, dict[str, Any]] | None,
-) -> None:
+) -> dict[str, RGBA]:
+    region_backdrops: dict[str, RGBA] = {}
     for combo, pieces in region_pieces.items():
         # The empty combination is the complement; the container box already
         # provides its background.
@@ -357,7 +365,10 @@ def _add_fills(
             continue
         override = (fills or {}).get(combo, {})
         base_color = override.get("facecolor", blend_region_color(combo, set_colors))
+        r, g, b, a = to_rgba(base_color)
         alpha = override.get("alpha", fill_alpha)
+        facecolor = (r, g, b, a if alpha is None else alpha)
+        region_backdrops[combo] = facecolor
         for piece in pieces:
             path = _svg_path([piece["outer"], *piece["holes"]])
             if path is None:
@@ -365,11 +376,12 @@ def _add_fills(
             fig.add_shape(
                 type="path",
                 path=path,
-                fillcolor=_to_rgba_str(base_color, alpha),
+                fillcolor=_to_rgba_str(facecolor),
                 fillrule="evenodd",
                 line={"width": 0},
                 layer="below",
             )
+    return region_backdrops
 
 
 def _add_outlines(
@@ -747,13 +759,12 @@ def _add_glyphs(
     fig: Any,
     fit: EulerFit[Any],
     rings: dict[str, list[list[tuple[float, float]]]],
-    set_colors: dict[str, Any],
+    region_backdrops: dict[str, RGBA],
     resolved: tuple[dict[str, Any], dict[str, Any]],
     obstacles: list[_Box],
     bounds: _Bounds,
     width: int,
     height: int | None,
-    complement_style: dict[str, Any],
 ) -> None:
     import plotly.graph_objects as go
 
@@ -777,14 +788,10 @@ def _add_glyphs(
             UserWarning,
             stacklevel=3,
         )
-    tint = float(style.get("tint", 0.60))
-    edge_tint = float(style.get("edge_tint", -0.40))
     marker_size = 2.0 * placed["radius"] * _px_per_data(bounds, width, height)
     for region, points in placed["positions"].items():
-        base = (
-            complement_style.get("facecolor", "#f0f0f0")
-            if region == ""
-            else blend_region_color(region, set_colors)
+        facecolor, edgecolor = resolve_glyph_colors(
+            region, region_backdrops[region], style
         )
         fig.add_trace(
             go.Scatter(
@@ -793,14 +800,9 @@ def _add_glyphs(
                 mode="markers",
                 marker={
                     "size": marker_size,
-                    "color": _to_rgba_str(
-                        style.get("facecolor", shift_color(base, tint)),
-                        style.get("alpha", 1.0),
-                    ),
+                    "color": _to_rgba_str(facecolor, style.get("alpha", 1.0)),
                     "line": {
-                        "color": _to_rgba_str(
-                            style.get("edgecolor", shift_color(base, edge_tint))
-                        ),
+                        "color": _to_rgba_str(edgecolor),
                         "width": style.get("linewidth", 0.5),
                     },
                 },

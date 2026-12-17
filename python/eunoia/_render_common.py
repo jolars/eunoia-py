@@ -374,6 +374,42 @@ def shift_color(color: Any, amount: float) -> RGBA:
     return (r * factor, g * factor, b * factor, a)
 
 
+def _linear_channel(channel: float) -> float:
+    return channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+
+
+# Relative luminance where #262626 and white give equal contrast.
+_GLYPH_EDGE_THRESHOLD = math.sqrt((_linear_channel(38 / 255) + 0.05) * 1.05) - 0.05
+
+
+def resolve_glyph_colors(
+    region: str, backdrop: RGBA, style: dict[str, Any]
+) -> tuple[Any, Any]:
+    """Resolve glyph colors using the SVG renderer's defaults."""
+    base = backdrop if region else "#6b7280"
+    if "facecolor" in style:
+        facecolor = style["facecolor"]
+    else:
+        r, g, b, _ = shift_color(base, float(style["tint"]))
+        facecolor = tuple(
+            math.floor(channel * 255 + 0.5) / 255 for channel in (r, g, b)
+        )
+
+    if "edgecolor" in style:
+        edgecolor = style["edgecolor"]
+    elif "edge_tint" in style:
+        edgecolor = shift_color(base, float(style["edge_tint"]))
+    else:
+        r, g, b, alpha = backdrop
+        luminance = (
+            0.2126 * _linear_channel(1 + (r - 1) * alpha)
+            + 0.7152 * _linear_channel(1 + (g - 1) * alpha)
+            + 0.0722 * _linear_channel(1 + (b - 1) * alpha)
+        )
+        edgecolor = "#262626" if luminance >= _GLYPH_EDGE_THRESHOLD else "#ffffff"
+    return facecolor, edgecolor
+
+
 def resolve_quantities(
     fit: EulerFit[Any],
     quantities: bool | str | dict[str, Any],

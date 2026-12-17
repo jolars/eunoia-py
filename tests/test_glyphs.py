@@ -16,6 +16,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pytest
 from eunoia._eunoia import _place_glyph_boxes, _place_glyphs
+from matplotlib.colors import to_hex
 
 SQUARE_RINGS = {"A": [[(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)]]}
 BLOCKING_OBSTACLE = (5.0, 5.0, 20.0, 20.0)
@@ -187,6 +188,47 @@ def test_glyphs_default_to_coverage() -> None:
     assert default == _place_glyphs(SQUARE_RINGS, counts, arrangement="coverage")
     assert 0 < default["radius"] <= 0.25
     assert len(default["positions"]["A"]) == 12
+
+
+@pytest.mark.parametrize("backend", ["matplotlib", "plotly"])
+@pytest.mark.parametrize(
+    ("alpha", "glyphs", "fill", "edge"),
+    [
+        (1.0, True, "#8c8c8c", "#ffffff"),
+        (0.4, True, "#8c8c8c", "#262626"),
+        (1.0, {"edge_tint": 0.2}, "#8c8c8c", "#333333"),
+        (1.0, {"facecolor": "red", "edgecolor": "blue"}, "#ff0000", "#0000ff"),
+    ],
+)
+def test_glyph_colors_follow_region_fill_and_allow_overrides(
+    backend: str,
+    alpha: float,
+    glyphs: bool | dict[str, str | float],
+    fill: str,
+    edge: str,
+) -> None:
+    fit = eu.venn({"A": 1})
+    plot = render(
+        fit,
+        backend,
+        labels=False,
+        quantities=False,
+        colors=["orange"],
+        fills={"A": {"facecolor": "black", "alpha": alpha}},
+        glyphs=glyphs,
+    )
+    if backend == "plotly":
+        marker = plot.data[0].marker
+        for color, expected in ((marker.color, fill), (marker.line.color, edge)):
+            channels = [int(c) for c in color.removeprefix("rgba(").split(",")[:3]]
+            assert "#" + bytes(channels).hex() == expected
+    else:
+        try:
+            patch = next(p for p in plot.patches if type(p).__name__ == "Circle")
+            assert to_hex(patch.get_facecolor()) == fill
+            assert to_hex(patch.get_edgecolor()) == edge
+        finally:
+            plt.close(plot.figure)
 
 
 @pytest.mark.parametrize("ratio", [0.25, 1.0, 4.0])
