@@ -146,10 +146,9 @@ def venn(
         * an ``int`` *n*: *n* sets with default names ``"A"``, ``"B"``, …;
         * a sequence of set names, e.g. ``["cat", "dog", "fish"]``;
         * a mapping from set-combination labels (e.g. ``"A"``, ``"A&B"``) to
-          per-region quantities, where the layout stays topological but the
-          values are kept as :attr:`~EulerFit.original_values` so ``plot()`` can label
-          each region (this is the common "Venn diagram with subset sizes"
-          case);
+          finite, nonnegative quantities. The layout stays topological and
+          the values are kept as :attr:`~EulerFit.original_values` so
+          ``plot()`` can label each region;
         * a mapping from set names to membership collections
           (``{"A": ["x", "y"], "B": ["y", "z"]}``), counted into per-region
           quantities;
@@ -168,9 +167,8 @@ def venn(
         layout uses rotated rectangles to open all 15 regions). An unsupported
         set count raises :class:`EunoiaError`.
     complement:
-        Optional universe area outside every set. For a Venn diagram this only
-        adds a visual container box (the padded bounding box); it does not
-        drive optimization.
+        Optional finite, nonnegative area outside every set. For a Venn
+        diagram this adds a visual container box around the diagram.
     input:
         How to read the supplied quantities. ``"exclusive"`` (default): each
         value is a per-region count with no overlap included. ``"inclusive"``:

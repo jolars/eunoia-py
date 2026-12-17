@@ -199,18 +199,25 @@ def resolve_label_controls(
     if set_position not in ("inside", "outside"):
         raise ValueError("labels 'set_position' must be 'inside' or 'outside'")
 
-    raw_placement = controls.get("placement", "raycast")
+    raw_placement = controls.get("placement", "straight")
     if isinstance(raw_placement, str):
         placement = {"strategy": raw_placement}
     elif isinstance(raw_placement, dict):
         placement = dict(raw_placement)
     else:
         raise TypeError("labels 'placement' must be a string or a mapping")
-    strategy = placement.setdefault("strategy", "raycast")
-    if strategy not in ("raycast", "force_directed", "matched", "elbow"):
+    strategy = placement.setdefault("strategy", "straight")
+    if strategy not in (
+        "straight",
+        "elbow",
+        "interior",
+        "raycast",
+        "force_directed",
+        "matched",
+    ):
         raise ValueError(
-            "labels placement strategy must be 'raycast', 'force_directed', "
-            "'matched', or 'elbow'"
+            "labels placement strategy must be 'straight', 'elbow', 'interior', "
+            "'raycast', 'force_directed', or 'matched'"
         )
 
     raw_set_placement = controls.get("set_placement", {})

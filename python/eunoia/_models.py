@@ -224,11 +224,15 @@ class EulerFit(Generic[S]):
             Three reserved keys control placement rather than text style:
             ``set_position`` is ``"inside"`` (default) or ``"outside"``;
             ``set_placement`` configures exterior set names with ``margin``,
-            ``angular_steps``, and ``precision``; and ``placement`` selects
-            the fallback for region blocks—``"raycast"``,
-            ``"force_directed"``, ``"matched"``, or ``"elbow"``—or a dict
-            with ``strategy``, ``margin``, ``iterations``, ``min_gap``,
-            ``precision``, ``tether``, ``leader_gap``, and ``leader``.
+            ``angular_steps``, and ``precision``. For region blocks that
+            cannot fit, ``placement`` accepts ``"straight"`` (default) for
+            straight leaders, ``"elbow"`` for bent leaders, or ``"interior"``
+            to omit those blocks. A dict accepts ``strategy``, ``margin``,
+            ``min_gap`` (elbow only), ``precision``, ``tether``,
+            ``leader_gap``, and ``leader`` (line styling).
+            The legacy strategies ``"raycast"``, ``"force_directed"``, and
+            ``"matched"`` remain available. ``iterations`` tunes only
+            ``"force_directed"``.
         quantities:
             Show per-region values. ``None`` (default) shows nothing for an
             :class:`EulerFit`; for a :class:`VennFit` it shows the supplied
@@ -255,8 +259,8 @@ class EulerFit(Generic[S]):
             options and text styling: ``max`` caps how many names are listed per
             region, replacing the rest with a ``"+N more"`` line, and any other
             keys are forwarded to ``ax.text`` (e.g. ``color``, ``fontsize``).
-            Long member lists that do not fit inside a region are placed outside
-            with a leader line; use ``max`` to keep blocks compact. Set
+            By default, long member lists that do not fit inside a region move
+            outside with a straight leader. Use ``max`` to keep blocks compact. Set
             ``mode="packed"`` in the dict to pack each name individually
             inside its region. Packed mode also accepts ``arrangement``,
             ``scale``, ``min_scale``, ``gap``, ``seed``, ``precision``, and
@@ -268,16 +272,20 @@ class EulerFit(Generic[S]):
             width-to-height ratio (e.g. ``1.0`` for a roughly square block).
             This preference preserves the selected font scale and placed
             count. ``None`` (default) keeps the original row packing.
-            ``arrangement="rectangular"`` uses the same rows as ``"uniform"``;
-            ``"low_discrepancy"`` scatters names deterministically, and
-            ``"random"`` uses a seeded scatter.
+            ``arrangement`` defaults to ``"uniform"`` rows. ``"rectangular"``
+            and ``"coverage"`` also use row packing. ``"low_discrepancy"``
+            scatters names deterministically, and ``"random"`` uses a seeded
+            scatter.
         glyphs:
             Draw one equal-sized dot per requested exclusive unit. ``False``
-            (default) disables glyphs; ``True`` uses automatic sizing and a
-            uniform arrangement. A dict accepts ``arrangement`` (``"uniform"``
-            for a hexagonal lattice, ``"rectangular"`` for aligned rows and
-            columns, ``"low_discrepancy"`` for a deterministic scatter, or
-            ``"random"`` for a seeded scatter), ``radius``, ``gap``,
+            (default) disables glyphs. ``True`` uses automatic sizing and
+            ``arrangement="coverage"``, a seeded scatter that spreads dots
+            across each region. Automatic coverage sizing caps the dot
+            diameter at 5% of the diagram's longest span. A dict accepts
+            ``arrangement`` (``"coverage"``, ``"uniform"`` for a hexagonal
+            lattice, ``"rectangular"`` for aligned rows and columns,
+            ``"low_discrepancy"`` for a deterministic scatter, or ``"random"``
+            for a seeded scatter), ``radius``, ``gap``,
             ``boundary_gap``, ``seed``, ``precision``, and ``max_attempts``, plus
             circle style overrides.
             Quantities must be finite, nonnegative integers; they are never
@@ -287,8 +295,11 @@ class EulerFit(Generic[S]):
             The default, ``"best_effort"``, allows overlap when necessary.
             ``gap`` controls spacing between glyphs as a fraction of their
             radius. ``boundary_gap`` separately controls clearance from region
-            boundaries, holes, and label boxes. ``None`` (default) follows
-            ``gap``. Glyph centers stay at least ``radius * (1 + boundary_gap)``
+            boundaries, holes, and label boxes. ``None`` (default) lets
+            coverage with automatic sizing increase clearance where the dots
+            still fit. Other layouts and explicit radii use ``gap`` when
+            ``boundary_gap`` is unset. Glyph centers stay at least
+            ``radius * (1 + boundary_gap)``
             from region boundaries, and strict mode requires the same
             clearance from label boxes.
         legend:

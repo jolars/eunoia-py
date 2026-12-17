@@ -48,11 +48,31 @@ def test_place_labels_oversized_block_goes_exterior() -> None:
     rings = _rings(fit)
     # A block far larger than the thin A&B lens cannot fit inside it.
     sizes = {"A&B": (8.0, 4.0)}
-    placements = _place_labels(rings, sizes, exterior="raycast")
+    placements = _place_labels(rings, sizes)
+    assert placements == _place_labels(rings, sizes, exterior="straight")
     pl = placements["A&B"]
     assert pl["kind"].startswith("exterior")
     assert pl["tether"] is not None
     assert pl["leader_end"] is not None
+
+
+@pytest.mark.parametrize("backend", ["matplotlib", "plotly"])
+def test_plot_interior_placement_omits_oversized_labels(backend: str) -> None:
+    fit = eu.venn(1)
+    labels = {
+        "A": {"text": "A wide label that cannot fit", "fontsize": 200},
+        "placement": "interior",
+    }
+    if backend == "plotly":
+        pytest.importorskip("plotly")
+        pytest.importorskip("fontTools")
+        figure = fit.plot_plotly(labels=labels)
+        assert not figure.layout.annotations
+    else:
+        ax = fit.plot(labels=labels)
+        assert not ax.texts
+        assert not ax.lines
+        plt.close(ax.figure)
 
 
 def test_place_labels_rejects_bad_exterior() -> None:
@@ -118,7 +138,7 @@ def test_measured_block_size_matches_rendered() -> None:
         rings: Any,
         sizes: dict[str, tuple[float, float]],
         container: Any = None,
-        exterior: str = "raycast",
+        exterior: str = "straight",
     ) -> Any:
         captured.update(sizes)  # last round wins, matching the final placement
         return orig(rings, sizes, container, exterior=exterior)

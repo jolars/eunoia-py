@@ -140,7 +140,7 @@ def test_rectangular_glyphs_form_an_aligned_grid() -> None:
 
 
 @pytest.mark.parametrize("backend", ["matplotlib", "plotly"])
-@pytest.mark.parametrize("arrangement", ["rectangular", "low_discrepancy"])
+@pytest.mark.parametrize("arrangement", ["coverage", "rectangular", "low_discrepancy"])
 @pytest.mark.parametrize("category", ["glyphs", "members"])
 def test_renderers_draw_new_arrangements(
     backend: str, arrangement: str, category: str
@@ -172,11 +172,21 @@ def test_renderers_draw_new_arrangements(
     ("placer", "values"),
     [(_place_glyphs, {"A": 1}), (_place_glyph_boxes, {"A": [(1.0, 0.5)]})],
 )
-def test_invalid_arrangement_lists_new_choices(
+def test_invalid_arrangement_lists_choices(
     placer: Callable[..., Any], values: dict[str, Any]
 ) -> None:
-    with pytest.raises(eu.EunoiaError, match=r"'rectangular'.*'low_discrepancy'"):
+    with pytest.raises(
+        eu.EunoiaError, match=r"'coverage'.*'rectangular'.*'low_discrepancy'"
+    ):
         placer(SQUARE_RINGS, values, arrangement="unknown")
+
+
+def test_glyphs_default_to_coverage() -> None:
+    counts = {"A": 12}
+    default = _place_glyphs(SQUARE_RINGS, counts)
+    assert default == _place_glyphs(SQUARE_RINGS, counts, arrangement="coverage")
+    assert 0 < default["radius"] <= 0.25
+    assert len(default["positions"]["A"]) == 12
 
 
 @pytest.mark.parametrize("ratio", [0.25, 1.0, 4.0])
@@ -240,7 +250,7 @@ def test_boundary_gap_defaults_to_glyph_gap(arrangement: str, gap: float) -> Non
 
 
 @pytest.mark.parametrize(
-    "arrangement", ["uniform", "rectangular", "low_discrepancy", "random"]
+    "arrangement", ["coverage", "uniform", "rectangular", "low_discrepancy", "random"]
 )
 def test_boundary_gap_changes_clearance_independently_of_glyph_spacing(
     arrangement: str,
@@ -272,7 +282,7 @@ def test_renderers_apply_boundary_gap(backend: str, global_option: bool) -> None
     fit = eu.venn({"A": 12}, shape="square")
 
     def glyph_size(boundary_gap: float) -> float:
-        config = {"gap": 0.0, "boundary_gap": boundary_gap}
+        config = {"arrangement": "uniform", "gap": 0.0, "boundary_gap": boundary_gap}
         with eu.options(glyphs=config if global_option else {}):
             plot = render(
                 fit,

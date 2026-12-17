@@ -119,8 +119,10 @@ block in data units (throwaway `Text` + `get_window_extent` on a standalone
 `RendererAgg`, then pixel->data via `ax.transData.inverted()`), and calls the
 `_place_labels` FFI (binds `eunoia::plotting::place_labels`). Blocks that fit land
 at the largest-inscribed-rect center; blocks that don't are pushed outside with a
-leader line (`Line2D`). `labels["placement"]` selects raycast, force-directed,
-matched, or elbow placement. `labels["set_position"] = "outside"` measures set
+leader line (`Line2D`) by default. `labels["placement"]` selects straight
+(default), elbow, or interior-only (`"interior"`) placement. The legacy
+raycast, force-directed, and matched strategies are still accepted.
+`labels["set_position"] = "outside"` measures set
 names separately and calls `place_set_labels`, which hugs each name to its own
 outline without a leader. `_place_labels` rebuilds `RegionPolygons`
 statelessly from `region_pieces` via `classify_into_pieces` + `from_map` (the
@@ -128,7 +130,7 @@ statelessly from `region_pieces` via `classify_into_pieces` + `from_map` (the
 measure->place loops re-measure when exterior labels
 enlarge the canvas, bounded by `_PLACE_MAX_ITERS`; interior-only diagrams settle
 in one pass. `render` does *not* call `relim`/`autoscale_view` (would clip the
-expanded limits). The default exterior policy is deterministic `raycast`, so
+expanded limits). The default straight placement is deterministic, so
 seeded fits render reproducibly. We key labels by region (via `set_anchor_regions`), not by
 float-comparing anchor points: the optimizer is reproducible only to fp
 precision, so the two copies of a point differ by ~1e-8.
@@ -168,11 +170,13 @@ ship no (full) stubs, so both are `ignore_missing_imports` in mypy and
 **Glyphs.** `plot(glyphs=True)` reads the core-serialized requested-exclusive
 values (including the complement), requires integer counts, and calls
 `place_glyphs`; both renderers color the equal-sized marks from their region.
-Arrangements are `"uniform"` (hexagonal dots or member rows), `"rectangular"`
-(aligned dots or member rows), `"low_discrepancy"` (deterministic scatter), and
-`"random"` (seeded scatter).
+Arrangements are `"coverage"` (seeded scatter, the dot default, or member
+rows), `"uniform"` (hexagonal dots or member rows, the packed-member default),
+`"rectangular"` (aligned dots or member rows), `"low_discrepancy"`
+(deterministic scatter), and `"random"` (seeded scatter).
 `boundary_gap` separates dot clearance from region boundaries, holes, and label
-boxes from the spacing between dots; `None` keeps using `gap` for both.
+boxes from the spacing between dots. With `None`, automatic coverage sizing
+prefers extra boundary clearance and other placements use `gap` for both.
 Packed member names and unit glyphs receive every measured region/set label box
 as a keep-out obstacle. Both accept `obstacle_policy="strict"` to require label
 clearance and warn about omissions, even with automatic sizing; the default is
@@ -220,7 +224,7 @@ All these apply to `euler` only.
 
 ## Eunoia core API
 
-We pin `eunoia = "1.10.2"` in `Cargo.toml`. Key points: the public enums are
+We require `eunoia = "1.11.0"` in `Cargo.toml`. Key points: the public enums are
 `#[non_exhaustive]`, so `map_err`'s `DiagramError` match and the `PlacementKind`
 match in `_place_labels` carry a `_` catch-all. The 1.x default optimizer is
 reproducible only to fp precision, not bit-exact. (Source paths below cite the

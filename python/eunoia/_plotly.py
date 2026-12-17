@@ -538,7 +538,7 @@ def _measure_and_place(
             key: value
             for key, value in {
                 "precision": placement.get("precision"),
-                "exterior": placement.get("strategy", "raycast"),
+                "exterior": placement["strategy"],
                 "tether": placement.get("tether"),
                 "leader_gap": placement.get("leader_gap"),
                 "margin": placement.get("margin"),

@@ -202,7 +202,7 @@ def euler(
         One of three forms:
 
         * a mapping from set-combination labels (e.g. ``"A"``, ``"A&B"``) to
-          their areas;
+          their finite, nonnegative areas;
         * a mapping from set names to membership collections
           (``{"A": ["x", "y"], "B": ["y", "z"]}``);
         * a DataFrame (pandas, polars, or anything narwhals supports) treated
@@ -241,9 +241,9 @@ def euler(
     seed:
         Optional seed for the optimizer's RNG (for reproducibility).
     complement:
-        Area outside every named set (the universe or "complement"). When
-        given, the core jointly fits a container box and the result carries
-        a ``container``. Requires every set to overlap into one cluster.
+        Finite, nonnegative area outside every named set (the complement).
+        When given, the core jointly fits a container box and the result
+        carries a ``container``. Requires every set to overlap into one cluster.
     loss:
         The objective the optimizer minimizes. ``None`` (default) uses the
         core default, ``"sum_squared"`` (normalized sum of squared region

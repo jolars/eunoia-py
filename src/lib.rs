@@ -661,14 +661,15 @@ fn rectangles(values: Option<Vec<(f64, f64, f64, f64)>>) -> Vec<Rectangle> {
         .collect()
 }
 
-fn parse_arrangement(arrangement: Option<&str>) -> PyResult<GlyphArrangement> {
+fn parse_arrangement(arrangement: &str) -> PyResult<GlyphArrangement> {
     match arrangement {
-        Some("random") => Ok(GlyphArrangement::Random),
-        Some("rectangular") => Ok(GlyphArrangement::Rectangular),
-        Some("low_discrepancy") => Ok(GlyphArrangement::LowDiscrepancy),
-        Some("uniform") | None => Ok(GlyphArrangement::Uniform),
-        Some(other) => Err(EunoiaError::new_err(format!(
-            "invalid_glyph_arrangement: arrangement must be 'uniform', 'rectangular', \
+        "coverage" => Ok(GlyphArrangement::Coverage),
+        "random" => Ok(GlyphArrangement::Random),
+        "rectangular" => Ok(GlyphArrangement::Rectangular),
+        "low_discrepancy" => Ok(GlyphArrangement::LowDiscrepancy),
+        "uniform" => Ok(GlyphArrangement::Uniform),
+        other => Err(EunoiaError::new_err(format!(
+            "invalid_glyph_arrangement: arrangement must be 'coverage', 'uniform', 'rectangular', \
              'low_discrepancy', or 'random', got '{other}'"
         ))),
     }
@@ -735,7 +736,11 @@ fn _place_labels<'py>(
 ) -> PyResult<Bound<'py, PyDict>> {
     let regions = build_regions(&rings);
 
+    // Keep the deprecated core policies available for existing Python callers.
+    #[allow(deprecated)]
     let leader = match exterior {
+        Some("straight") | None => LeaderStrategy::straight(margin),
+        Some("interior") => LeaderStrategy::InteriorOnly,
         Some("force_directed") => {
             LeaderStrategy::Straight(ExteriorPolicy::ForceDirected { margin, iterations })
         }
@@ -743,10 +748,11 @@ fn _place_labels<'py>(
         Some("elbow") => {
             LeaderStrategy::Elbow(ElbowOptions::default().margin(margin).min_gap(min_gap))
         }
-        Some("raycast") | None => LeaderStrategy::Straight(ExteriorPolicy::Raycast { margin }),
+        Some("raycast") => LeaderStrategy::Straight(ExteriorPolicy::Raycast { margin }),
         Some(other) => {
             return Err(EunoiaError::new_err(format!(
-                "invalid_placement: exterior must be 'raycast', 'force_directed', 'matched', or 'elbow', got '{other}'"
+                "invalid_placement: exterior must be 'straight', 'elbow', 'interior', \
+                 'raycast', 'force_directed', or 'matched', got '{other}'"
             )));
         }
     };
@@ -847,11 +853,13 @@ fn _place_glyphs<'py>(
 ) -> PyResult<Bound<'py, PyDict>> {
     let regions = build_regions(&rings);
     let mut options = GlyphOptions::default()
-        .arrangement(parse_arrangement(arrangement)?)
         .radius(radius)
         .boundary_gap(boundary_gap)
         .obstacle_policy(parse_obstacle_policy(obstacle_policy)?)
         .obstacles(rectangles(obstacles));
+    if let Some(value) = arrangement {
+        options = options.arrangement(parse_arrangement(value)?);
+    }
     if let Some(value) = gap {
         options = options.gap(value);
     }
@@ -901,11 +909,13 @@ fn _place_glyph_boxes<'py>(
 ) -> PyResult<Bound<'py, PyDict>> {
     let regions = build_regions(&rings);
     let mut options = GlyphBoxOptions::default()
-        .arrangement(parse_arrangement(arrangement)?)
         .target_aspect_ratio(target_aspect_ratio)
         .scale(scale)
         .obstacle_policy(parse_obstacle_policy(obstacle_policy)?)
         .obstacles(rectangles(obstacles));
+    if let Some(value) = arrangement {
+        options = options.arrangement(parse_arrangement(value)?);
+    }
     if let Some(value) = min_scale {
         options = options.min_scale(value);
     }

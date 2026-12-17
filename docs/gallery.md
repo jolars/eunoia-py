@@ -66,26 +66,28 @@ fit.plot(
 )
 ```
 
-### Exterior set names and matched leaders
+### Exterior set names and straight leaders
 
-Set names can hug the outside of their own shapes without leaders. Region
-blocks that do not fit can independently use matched boundary labeling, which
-keeps straight leaders from crossing.
+Set names can hug the outside of their own shapes without leaders. By default,
+region blocks that do not fit move outside with straight leaders. Set
+`placement` to `"elbow"` for bent leaders or `"interior"` to omit blocks
+that do not fit.
 
 ```{code-cell} python
 fit = eu.euler({"Alpha": 12, "Beta": 10, "Gamma": 8, "Alpha&Beta": 4,
                 "Alpha&Gamma": 3, "Beta&Gamma": 2, "Alpha&Beta&Gamma": 1})
 fit.plot(
     quantities=True,
-    labels={"set_position": "outside", "placement": "matched"},
+    labels={"set_position": "outside", "placement": "straight"},
 )
 ```
 
 ### Unit glyphs and packed members
 
-Unit glyphs encode exact integer frequencies as equal-sized dots. Membership
-input can instead show who belongs to each region by packing each retained name
-at a shared, automatically reduced font scale.
+Unit glyphs encode exact integer frequencies as equal-sized dots. By default,
+`"coverage"` spreads the dots across each region with a seeded scatter.
+Membership input can show who belongs to each region by packing each retained
+name at a shared, automatically reduced font scale.
 
 ```{code-cell} python
 fit = eu.euler({"A": ["Ada", "Grace", "Barbara"],
@@ -121,7 +123,7 @@ Glyphs also accept `arrangement="rectangular"` for an aligned grid or
 `arrangement="low_discrepancy"` for an even scatter without a lattice. Both
 ignore the seed and give deterministic results. Packed names accept the same
 arrangements: rectangular uses uniform rows, and low-discrepancy placement
-scatters the individual names. The default remains `"uniform"`.
+scatters the individual names. Packed names default to `"uniform"` rows.
 
 ```{code-cell} python
 glyph_fit = eu.euler({"A": 24, "B": 20, "A&B": 12}, shape="square")
@@ -143,8 +145,9 @@ For example, `glyphs={"gap": 0.1, "boundary_gap": 1.0}` leaves more space near
 region edges while allowing dots to sit closer to one another. Both gaps are
 fractions of the glyph radius; centers stay at least
 `radius * (1 + boundary_gap)` from region boundaries. Strict obstacle handling
-requires the same clearance from label boxes. The default, `None`, follows
-`gap`. This option works in both rendering backends.
+requires the same clearance from label boxes. With automatic coverage sizing,
+an unset `boundary_gap` lets the layout leave extra clearance where there is
+room. Other layouts and explicit radii use `gap` when `boundary_gap` is unset.
 
 ### A set contained in the intersection of two sets
 

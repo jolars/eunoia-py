@@ -25,12 +25,14 @@ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
 name = "basin"
-version = "3.1.0"
+version = "4.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9614873e06f84533eb94d679e138f5d44dd3124ec5a80a46cb6d2dcd0c12f789"
+checksum = "4b5cdb79a9e77ee8c3a9f228cf28c56a7411e0f59a65a0a2f6eec6aec06e0195"
 dependencies = [
+ "libm",
  "nalgebra",
  "nalgebra-sparse",
+ "num-complex",
  "num-traits",
  "rand",
  "rand_chacha",
@@ -109,9 +111,9 @@ checksum = "252afb9ae5eaa683babdc6a068b3f5726eb19e05070c731f9b2a23a7c3e8ed34"
 
 [[package]]
 name = "eunoia"
-version = "1.10.2"
+version = "1.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8599c3096edfb19c751c3785295bbcb83d4ea6a412e0c197f8587c18e3e38e8e"
+checksum = "268584b89a3e6c11ed996857b9127df669016c18b679a8001090239a694264b6"
 dependencies = [
  "basin",
  "finitediff",
