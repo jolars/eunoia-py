@@ -9,5 +9,11 @@
       "matchUpdateTypes": ["minor", "patch"],
       "matchIsBreaking": false,
       "groupName": "Python dependencies"
-    } ]
+    },
+    {
+      "matchPackageNames": ["eunoia"],
+      "assignees": ["jolars"],
+      "automerge": false
+    }
+  ]
 }
