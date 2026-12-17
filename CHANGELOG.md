@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.1.0](https://github.com/jolars/eunoia-py/compare/v1.0.0...v1.1.0) (2026-12-17)
+
+### Features
+
+- adopt eunoia 1.11 plotting defaults ([`78dc3e9`](https://github.com/jolars/eunoia-py/commit/78dc3e9e6c3cee5e8d669c96777bf5b3e9bf4098))
+
+### Bug Fixes
+
+- match npm glyph fill and outline colors ([`918b8a9`](https://github.com/jolars/eunoia-py/commit/918b8a9ecd1984bbdaae92ecaee8b9083b541713))
+
 ## [1.0.0](https://github.com/jolars/eunoia-py/compare/v0.7.0...v1.0.0) (2026-11-11)
 
 ### Bug Fixes
